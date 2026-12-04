@@ -75,17 +75,22 @@ def projection_factor(rate, days=30):
     return total
 
 
-def candidate_projection(game):
-    """Projected visits + next 30 days for one eligible game."""
-    daily = game.get("daily_visits") or []
+def to_numbers(daily):
+    """Daily counts as floats; anything unreadable counts as zero."""
     if not isinstance(daily, list):
-        daily = []
+        return []
     nums = []
     for v in daily:
         try:
             nums.append(float(v))
         except (TypeError, ValueError):
             nums.append(0.0)
+    return nums
+
+
+def candidate_projection(game):
+    """Projected visits + next 30 days for one eligible game."""
+    nums = to_numbers(game.get("daily_visits") or [])
     visits = float(game.get("visits") or 0)
     c = capped(nums)
     n = len(c)
@@ -127,16 +132,7 @@ def platform_trend(games):
             continue
         if visits < ELIGIBLE_VISITS:
             continue
-        daily = g.get("daily_visits") or []
-        if not isinstance(daily, list):
-            continue
-        nums = []
-        for v in daily:
-            try:
-                nums.append(float(v))
-            except (TypeError, ValueError):
-                nums.append(0.0)
-        x = live_days(nums)
+        x = live_days(to_numbers(g.get("daily_visits") or []))
         if len(x) >= 8:
             a, b = x[-8], x[-1]
             growth.append((b - a) / max(1.0, a))
